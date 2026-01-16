@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Coding Instructor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #343541;
+            --sidebar-bg: #202123;
+            --input-bg: #40414f;
+            --text-primary: #ececf1;
+            --text-secondary: #c5c5d2;
+            --user-msg-bg: #343541;
+            --ai-msg-bg: #444654;
+            --border-color: #565869;
+            --accent-color: #10a37f;
+            --code-bg: #000000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+
+
+        /* Main Chat Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            padding-bottom: 120px;
+            /* Space for input area */
+        }
+
+        /* Scrollbar Styling */
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background-color: var(--border-color);
+            border-radius: 4px;
+        }
+
+        /* Messages */
+        .message-wrapper {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+
+        .message-wrapper.ai {
+            background-color: var(--ai-msg-bg);
+        }
+
+        .message-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+            display: flex;
+            gap: 20px;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .avatar.user {
+            background: #5436DA;
+        }
+
+        .avatar.ai {
+            background: var(--accent-color);
+        }
+
+        .text-content {
+            flex: 1;
+            min-width: 0;
+            /* Prevents overflow */
+        }
+
+        /* Code Blocks */
+        pre {
+            background-color: var(--code-bg);
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        p {
+            margin-bottom: 15px;
+        }
+
+        p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Input Area */
+        .input-area {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, rgba(53, 53, 65, 0) 0%, var(--bg-color) 20%);
+            padding: 20px;
+            padding-bottom: 40px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-container {
+            width: 100%;
+            max-width: 800px;
+            position: relative;
+            background-color: var(--input-bg);
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+        }
+
+        textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1rem;
+            padding: 16px 45px 16px 16px;
+            resize: none;
+            max-height: 200px;
+            overflow-y: hidden;
+            border-radius: 12px;
+            font-family: inherit;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            outline: none;
+        }
+
+        textarea::placeholder {
+            color: #8e8ea0;
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            background: transparent;
+            border: none;
+            color: #8e8ea0;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .send-btn:hover {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+
+
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .message-content {
+                padding: 15px;
+            }
+        }
+
+        /* Loading Animation */
+        .typing-indicator span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background-color: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1s infinite;
+            margin: 0 2px;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-primary);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .empty-state h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 40px;
+        }
+
+        .capabilities {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 15px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .cap-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div id="chatContainer" class="chat-container">
+            <!-- Empty State / Welcome -->
+            <div class="empty-state" id="emptyState">
+                <h1>Coding Instructor</h1>
+                <div class="capabilities">
+                    <div class="cap-card">"Explain how a Binary Search Tree works"</div>
+                    <div class="cap-card">"Debug this Python function for me..."</div>
+                    <div class="cap-card">"Write a React component for a Navbar"</div>
+                </div>
+            </div>
+            <!-- Messages will appear here -->
+        </div>
+
+        <div class="input-area">
+            <div class="input-container">
+                <textarea id="promptInput" rows="1" placeholder="Send a message..."></textarea>
+                <button id="sendBtn" class="send-btn" disabled>
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const promptInput = document.getElementById('promptInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const emptyState = document.getElementById('emptyState');
+
+        // Configuration
+        const GEMINI_API_KEY = "AIzaSyDuddcyy7vipAEdN4YneLLGLWwfuWzTGf4";
+        const MODEL_NAME = "gemini-2.5-flash";
+        const SYSTEM_INSTRUCTION = "You are a specialized Coding Instructor. Answer strictly coding-related questions efficiently and clearly. If a user asks a non-coding question, politely but firmly refuse.";
+
+        // Auto-resize textarea
+        promptInput.addEventListener('input', function () {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            if (this.value.trim().length > 0) {
+                sendBtn.removeAttribute('disabled');
+                sendBtn.style.color = '#fff'; // Active color
+            } else {
+                sendBtn.setAttribute('disabled', 'true');
+                sendBtn.style.color = '#8e8ea0';
+            }
+        });
+
+        // Submit on Enter (Shift+Enter for newline)
+        promptInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!sendBtn.disabled) sendMessage();
+            }
+        });
+
+        sendBtn.addEventListener('click', sendMessage);
+
+        function appendMessage(role, text) {
+            if (emptyState) emptyState.style.display = 'none';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `message-wrapper ${role}`;
+
+            const iconClass = role === 'user' ? 'fa-user' : 'fa-robot';
+
+            // Format Code Blocks Basic
+            let formattedText = text;
+            if (role === 'ai') {
+                // Basic naive markdown parsing for code blocks
+                formattedText = formattedText.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+            }
+
+            wrapper.innerHTML = `
+                <div class="message-content">
+                    <div class="avatar ${role}">
+                        <i class="fas ${iconClass}" style="color: white;"></i>
+                    </div>
+                    <div class="text-content">
+                        ${formattedText.split('\n').map(line => line.trim() === '' ? '<br>' : `<p>${line}</p>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            chatContainer.appendChild(wrapper);
+            // Scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return wrapper;
+        }
+
+        async function sendMessage() {
+            const text = promptInput.value.trim();
+            if (!text) return;
+
+            // Clear input
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+            sendBtn.disabled = true;
+
+            // User Message
+            appendMessage('user', text);
+
+            // Loading State
+            const loadingWrapper = document.createElement('div');
+            loadingWrapper.className = 'message-wrapper ai';
+            loadingWrapper.innerHTML = `
+                <div class="message-content">
+                    <div class="avatar ai"><i class="fas fa-robot" style="color: white;"></i></div>
+                    <div class="text-content typing-indicator">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(loadingWrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ role: "user", parts: [{ text: text }] }],
+                        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] }
+                    })
+                });
+
+                const data = await response.json();
+
+                // Remove loading
+                chatContainer.removeChild(loadingWrapper);
+
+                if (data.candidates && data.candidates[0].content) {
+                    const aiText = data.candidates[0].content.parts[0].text;
+                    appendMessage('ai', aiText);
+                } else if (data.error) {
+                    appendMessage('ai', `**Error:** ${data.error.message}`);
+                } else {
+                    appendMessage('ai', "**Error:** No response from AI.");
+                }
+
+            } catch (error) {
+                console.error(error);
+                chatContainer.removeChild(loadingWrapper);
+                appendMessage('ai', `**Network Error:** ${error.message}`);
+            }
+        }
+    </script>
+</body>
+
+</html>
